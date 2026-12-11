@@ -1,5 +1,7 @@
 # Notes
 
+Live demo: https://chapelk1.github.io/claude-pg-poke/
+
 ## Feature 1
 
 ### Prompt
