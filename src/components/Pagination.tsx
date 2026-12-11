@@ -1,0 +1,63 @@
+import styled from 'styled-components'
+
+interface PaginationProps {
+  page: number
+  totalPages: number
+  disabled?: boolean
+  onPageChange: (page: number) => void
+}
+
+const Nav = styled.nav`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+`
+
+const Button = styled.button`
+  padding: 8px 16px;
+  border: 1px solid #cbd2d9;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #e4e7eb;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+`
+
+export function Pagination({
+  page,
+  totalPages,
+  disabled = false,
+  onPageChange,
+}: PaginationProps) {
+  return (
+    <Nav aria-label="Pagination">
+      <Button
+        type="button"
+        disabled={disabled || page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        Prev
+      </Button>
+      <span>
+        Page {page} of {totalPages}
+      </span>
+      <Button
+        type="button"
+        disabled={disabled || page >= totalPages}
+        onClick={() => onPageChange(page + 1)}
+      >
+        Next
+      </Button>
+    </Nav>
+  )
+}
