@@ -25,6 +25,7 @@ function mockPokeApi() {
       return jsonResponse({ count: TOTAL, results })
     }
     const name = url.pathname.split('/').pop() ?? ''
+    if (name === 'missing') return jsonResponse({}, 404)
     const id = Number(name.replace('pokemon-', ''))
     return jsonResponse({
       id,
@@ -177,5 +178,117 @@ describe('App', () => {
       .map(([input]) => String(input))
       .filter((url) => url.includes('/pokemon?'))
     expect(listCalls).toContain('https://pokeapi.co/api/v2/pokemon?limit=25&offset=25')
+  })
+
+  describe('search', () => {
+    async function renderAndSearch(text: string) {
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+      const input = screen.getByRole('searchbox', { name: 'Pokémon name' })
+      await user.clear(input)
+      if (text) await user.type(input, text)
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+      return user
+    }
+
+    it('shows the search field and button above the catalog', async () => {
+      mockPokeApi()
+      render(<App />)
+
+      const form = screen.getByRole('search')
+      expect(screen.getByRole('searchbox', { name: 'Pokémon name' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+      const cards = await screen.findAllByTestId('pokemon-card')
+      expect(cards).toHaveLength(25)
+      expect(
+        form.compareDocumentPosition(cards[0]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+
+    it('shows only the found Pokémon and hides pagination', async () => {
+      const fetchMock = mockPokeApi()
+      await renderAndSearch('pokemon-7')
+
+      await waitFor(() => expect(screen.getAllByTestId('pokemon-card')).toHaveLength(1))
+      expect(screen.getByRole('heading', { name: 'pokemon-7' })).toBeInTheDocument()
+      expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+        'https://pokeapi.co/api/v2/pokemon/pokemon-7',
+      )
+    })
+
+    it('trims and lowercases the query', async () => {
+      const fetchMock = mockPokeApi()
+      await renderAndSearch('  Pokemon-7 ')
+
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'pokemon-7' })).toBeInTheDocument(),
+      )
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toContain(
+        'https://pokeapi.co/api/v2/pokemon/pokemon-7',
+      )
+    })
+
+    it('shows a message when nothing is found', async () => {
+      mockPokeApi()
+      await renderAndSearch('missing')
+
+      expect(await screen.findByText('No Pokémon found for "missing".')).toBeInTheDocument()
+      expect(screen.queryByTestId('pokemon-card')).not.toBeInTheDocument()
+      expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+    })
+
+    it('shows the not-found message for a dot-only query', async () => {
+      mockPokeApi()
+      await renderAndSearch('..')
+
+      expect(await screen.findByText('No Pokémon found for "..".')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('pokemon-card')).not.toBeInTheDocument()
+    })
+
+    it('shows an error with Retry when the search request fails', async () => {
+      mockPokeApi()
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => jsonResponse({}, 500)),
+      )
+      await user.type(screen.getByRole('searchbox', { name: 'Pokémon name' }), 'pikachu')
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Failed to load Pokémon: Request failed with status 500',
+      )
+
+      mockPokeApi()
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(await screen.findAllByTestId('pokemon-card')).toHaveLength(1)
+    })
+
+    it('returns to the first catalog page after an empty search', async () => {
+      mockPokeApi()
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await screen.findByText('Page 2 of 53')
+
+      const input = screen.getByRole('searchbox', { name: 'Pokémon name' })
+      await user.type(input, 'pokemon-7')
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+      await waitFor(() => expect(screen.getAllByTestId('pokemon-card')).toHaveLength(1))
+
+      await user.clear(input)
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+
+      await waitFor(() => expect(screen.getAllByTestId('pokemon-card')).toHaveLength(25))
+      expect(screen.getByText('Page 1 of 53')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'pokemon-1' })).toBeInTheDocument()
+    })
   })
 })

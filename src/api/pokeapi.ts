@@ -29,10 +29,20 @@ export interface PokemonPage {
   items: PokemonSummary[]
 }
 
+export class HttpError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super(`Request failed with status ${status}`)
+    this.name = 'HttpError'
+    this.status = status
+  }
+}
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal })
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`)
+    throw new HttpError(response.status)
   }
   return (await response.json()) as T
 }
@@ -77,5 +87,26 @@ export async function fetchPokemonPage(
     throw error
   } finally {
     signal?.removeEventListener('abort', abortDetails)
+  }
+}
+
+const POKEMON_NAME_PATTERN = /^[a-z0-9-]+$/
+
+export async function fetchPokemonByName(
+  name: string,
+  signal?: AbortSignal,
+): Promise<PokemonSummary | null> {
+  // PokeAPI names use only lowercase letters, digits and hyphens. Other input
+  // (for example "." or "..") would resolve to a different endpoint.
+  if (!POKEMON_NAME_PATTERN.test(name)) return null
+  try {
+    const details = await getJson<PokemonDetails>(
+      `${BASE_URL}/pokemon/${encodeURIComponent(name)}`,
+      signal,
+    )
+    return toSummary(details)
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) return null
+    throw error
   }
 }
