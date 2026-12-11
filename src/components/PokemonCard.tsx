@@ -1,22 +1,38 @@
+import type { MouseEvent } from 'react'
 import styled from 'styled-components'
 import { themeTransition } from '../styles/theme.ts'
 
 interface PokemonCardProps {
   name: string
   image: string | null
+  onSelect: () => void
 }
 
 const Card = styled.li`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 12px;
   background: ${({ theme }) => theme.cardBg};
   border-radius: 12px;
   box-shadow: ${({ theme }) => theme.cardShadow};
   list-style: none;
   transition: ${themeTransition};
+`
+
+const Link = styled.a`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 12px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
 `
 
 const Image = styled.img`
@@ -48,15 +64,23 @@ const Name = styled.h2`
   text-align: center;
 `
 
-export function PokemonCard({ name, image }: PokemonCardProps) {
+export function PokemonCard({ name, image, onSelect }: PokemonCardProps) {
+  function handleClick(event: MouseEvent<HTMLAnchorElement>) {
+    // The link only opens the details modal; keep the page URL unchanged.
+    event.preventDefault()
+    onSelect()
+  }
+
   return (
     <Card data-testid="pokemon-card">
-      {image ? (
-        <Image src={image} alt={name} loading="lazy" />
-      ) : (
-        <Placeholder>No image</Placeholder>
-      )}
-      <Name>{name}</Name>
+      <Link href={`#${name}`} aria-label={name} onClick={handleClick}>
+        {image ? (
+          <Image src={image} alt={name} loading="lazy" />
+        ) : (
+          <Placeholder>No image</Placeholder>
+        )}
+        <Name>{name}</Name>
+      </Link>
     </Card>
   )
 }

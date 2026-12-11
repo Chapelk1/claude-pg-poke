@@ -4,6 +4,7 @@ import { PokemonCard } from './PokemonCard.tsx'
 
 interface PokemonGridProps {
   items: PokemonSummary[]
+  onSelect: (pokemon: PokemonSummary) => void
 }
 
 const Grid = styled.ul`
@@ -26,11 +27,16 @@ const Grid = styled.ul`
   }
 `
 
-export function PokemonGrid({ items }: PokemonGridProps) {
+export function PokemonGrid({ items, onSelect }: PokemonGridProps) {
   return (
     <Grid>
       {items.map((item) => (
-        <PokemonCard key={item.id} name={item.name} image={item.image} />
+        <PokemonCard
+          key={item.id}
+          name={item.name}
+          image={item.image}
+          onSelect={() => onSelect(item)}
+        />
       ))}
     </Grid>
   )

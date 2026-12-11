@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
@@ -30,10 +30,28 @@ function mockPokeApi() {
     return jsonResponse({
       id,
       name,
+      height: 4,
+      weight: 60,
       sprites: {
         front_default: `https://img.test/front/${id}.png`,
         other: { 'official-artwork': { front_default: `https://img.test/art/${id}.png` } },
       },
+      types: [
+        { slot: 2, type: { name: 'flying' } },
+        { slot: 1, type: { name: 'electric' } },
+      ],
+      stats: [
+        { base_stat: 35, stat: { name: 'hp' } },
+        { base_stat: 55, stat: { name: 'attack' } },
+        { base_stat: 40, stat: { name: 'defense' } },
+        { base_stat: 50, stat: { name: 'special-attack' } },
+        { base_stat: 50, stat: { name: 'special-defense' } },
+        { base_stat: 90, stat: { name: 'speed' } },
+      ],
+      abilities: [
+        { is_hidden: false, ability: { name: 'static' } },
+        { is_hidden: true, ability: { name: 'lightning-rod' } },
+      ],
     })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -291,6 +309,104 @@ describe('App', () => {
       expect(screen.getByRole('heading', { name: 'pokemon-1' })).toBeInTheDocument()
     })
   })
+  describe('details modal', () => {
+    async function renderAndOpen(name = 'pokemon-3') {
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+      const link = screen.getByRole('link', { name: name })
+      await user.click(link)
+      return { user, link, dialog: screen.getByRole('dialog', { name }) }
+    }
+
+    it('opens a dialog with the image, name and details on card click', async () => {
+      mockPokeApi()
+      const { dialog } = await renderAndOpen()
+
+      const view = within(dialog)
+      expect(view.getByRole('img', { name: 'pokemon-3' })).toHaveAttribute(
+        'src',
+        'https://img.test/art/3.png',
+      )
+      expect(view.getByRole('heading', { name: 'pokemon-3' })).toBeInTheDocument()
+      expect(view.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
+        expect.arrayContaining(['electric', 'flying', 'static', 'lightning rod (hidden)']),
+      )
+      expect(view.getByText('0.4 m')).toBeInTheDocument()
+      expect(view.getByText('6 kg')).toBeInTheDocument()
+      for (const label of ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed']) {
+        expect(view.getByText(label)).toBeInTheDocument()
+      }
+      expect(view.getByText('90')).toBeInTheDocument()
+      expect(window.location.hash).toBe('')
+    })
+
+    it('closes on the Close button', async () => {
+      mockPokeApi()
+      const { user } = await renderAndOpen()
+
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('closes on Escape', async () => {
+      mockPokeApi()
+      const { user } = await renderAndOpen()
+
+      await user.keyboard('{Escape}')
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('closes on a click outside the dialog but not inside it', async () => {
+      mockPokeApi()
+      const { user, dialog } = await renderAndOpen()
+
+      await user.click(within(dialog).getByRole('heading', { name: 'pokemon-3' }))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+      await user.click(screen.getByTestId('modal-overlay'))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('locks page scroll while open and restores it on close', async () => {
+      mockPokeApi()
+      document.body.style.overflow = 'scroll'
+      const { user } = await renderAndOpen()
+
+      expect(document.body.style.overflow).toBe('hidden')
+
+      await user.keyboard('{Escape}')
+      expect(document.body.style.overflow).toBe('scroll')
+      document.body.style.overflow = ''
+    })
+
+    it('returns focus to the card link after closing', async () => {
+      mockPokeApi()
+      const { user, link } = await renderAndOpen()
+
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+
+      expect(link).toHaveFocus()
+    })
+
+    it('opens the dialog for a card found by search', async () => {
+      mockPokeApi()
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+      await user.type(screen.getByRole('searchbox', { name: 'Pokémon name' }), 'pokemon-7')
+      await user.click(screen.getByRole('button', { name: 'Search' }))
+      await waitFor(() => expect(screen.getAllByTestId('pokemon-card')).toHaveLength(1))
+
+      await user.click(screen.getByRole('link', { name: 'pokemon-7' }))
+
+      expect(screen.getByRole('dialog', { name: 'pokemon-7' })).toBeInTheDocument()
+    })
+  })
+
   describe('theme', () => {
     it('starts with the light theme when nothing is stored', async () => {
       mockPokeApi()

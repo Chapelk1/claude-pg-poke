@@ -8,6 +8,11 @@ export interface PokemonListResponse {
 export interface PokemonDetails {
   id: number
   name: string
+  height: number
+  weight: number
+  types: { slot: number; type: { name: string } }[]
+  stats: { base_stat: number; stat: { name: string } }[]
+  abilities: { is_hidden: boolean; ability: { name: string } }[]
   sprites: {
     front_default: string | null
     other?: {
@@ -22,6 +27,13 @@ export interface PokemonSummary {
   id: number
   name: string
   image: string | null
+  types: string[]
+  /** Decimetres, as returned by the API. */
+  height: number
+  /** Hectograms, as returned by the API. */
+  weight: number
+  stats: { name: string; value: number }[]
+  abilities: { name: string; hidden: boolean }[]
 }
 
 export interface PokemonPage {
@@ -54,6 +66,16 @@ function toSummary(details: PokemonDetails): PokemonSummary {
     image:
       details.sprites.other?.['official-artwork']?.front_default ??
       details.sprites.front_default,
+    types: [...details.types]
+      .sort((a, b) => a.slot - b.slot)
+      .map((item) => item.type.name),
+    height: details.height,
+    weight: details.weight,
+    stats: details.stats.map((item) => ({ name: item.stat.name, value: item.base_stat })),
+    abilities: details.abilities.map((item) => ({
+      name: item.ability.name,
+      hidden: item.is_hidden,
+    })),
   }
 }
 

@@ -73,10 +73,24 @@ describe('fetchPokemonByName', () => {
       jsonResponse({
         id: 25,
         name: 'pikachu',
+        height: 4,
+        weight: 60,
         sprites: {
           front_default: 'https://img.test/front/25.png',
           other: { 'official-artwork': { front_default: 'https://img.test/art/25.png' } },
         },
+        types: [
+          { slot: 2, type: { name: 'fairy' } },
+          { slot: 1, type: { name: 'electric' } },
+        ],
+        stats: [
+          { base_stat: 35, stat: { name: 'hp' } },
+          { base_stat: 90, stat: { name: 'speed' } },
+        ],
+        abilities: [
+          { is_hidden: false, ability: { name: 'static' } },
+          { is_hidden: true, ability: { name: 'lightning-rod' } },
+        ],
       }),
     )
     vi.stubGlobal('fetch', fetchMock)
@@ -85,6 +99,17 @@ describe('fetchPokemonByName', () => {
       id: 25,
       name: 'pikachu',
       image: 'https://img.test/art/25.png',
+      types: ['electric', 'fairy'],
+      height: 4,
+      weight: 60,
+      stats: [
+        { name: 'hp', value: 35 },
+        { name: 'speed', value: 90 },
+      ],
+      abilities: [
+        { name: 'static', hidden: false },
+        { name: 'lightning-rod', hidden: true },
+      ],
     })
     expect(String(fetchMock.mock.calls[0][0])).toBe('https://pokeapi.co/api/v2/pokemon/pikachu')
   })
