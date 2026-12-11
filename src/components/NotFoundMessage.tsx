@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { themeTransition } from '../styles/theme.ts'
 
 interface NotFoundMessageProps {
   query: string
@@ -7,8 +8,9 @@ interface NotFoundMessageProps {
 const Text = styled.p`
   margin: 0;
   padding: 48px 0;
-  color: #52606d;
+  color: ${({ theme }) => theme.mutedText};
   text-align: center;
+  transition: ${themeTransition};
 `
 
 export function NotFoundMessage({ query }: NotFoundMessageProps) {

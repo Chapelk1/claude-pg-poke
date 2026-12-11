@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { themeTransition } from '../styles/theme.ts'
 
 interface ErrorMessageProps {
   message: string
@@ -11,11 +12,12 @@ const Box = styled.div`
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #f5a3a3;
+  border: 1px solid ${({ theme }) => theme.errorBorder};
   border-radius: 8px;
-  background: #fdecec;
-  color: #a61b1b;
+  background: ${({ theme }) => theme.errorBg};
+  color: ${({ theme }) => theme.errorText};
   text-align: center;
+  transition: ${themeTransition};
 
   p {
     margin: 0;
@@ -24,15 +26,17 @@ const Box = styled.div`
 
 const RetryButton = styled.button`
   padding: 8px 16px;
-  border: 1px solid #a61b1b;
+  border: 1px solid ${({ theme }) => theme.retryBorder};
   border-radius: 8px;
-  background: #fff;
-  color: #a61b1b;
+  background: ${({ theme }) => theme.retryBg};
+  color: ${({ theme }) => theme.retryText};
   font: inherit;
   cursor: pointer;
+  transition: ${themeTransition};
 
   &:hover {
-    background: #f9d4d4;
+    background: ${({ theme }) => theme.retryHoverBg};
+    color: ${({ theme }) => theme.retryHoverText};
   }
 `
 
