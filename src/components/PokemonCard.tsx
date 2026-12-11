@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { themeTransition } from '../styles/theme.ts'
 
 interface PokemonCardProps {
   name: string
@@ -11,10 +12,11 @@ const Card = styled.li`
   align-items: center;
   gap: 8px;
   padding: 16px 12px;
-  background: #fff;
+  background: ${({ theme }) => theme.cardBg};
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: ${({ theme }) => theme.cardShadow};
   list-style: none;
+  transition: ${themeTransition};
 `
 
 const Image = styled.img`
@@ -32,9 +34,10 @@ const Placeholder = styled.div`
   max-width: 140px;
   aspect-ratio: 1;
   border-radius: 8px;
-  background: #e4e7eb;
-  color: #7b8794;
+  background: ${({ theme }) => theme.placeholderBg};
+  color: ${({ theme }) => theme.placeholderText};
   font-size: 0.875rem;
+  transition: ${themeTransition};
 `
 
 const Name = styled.h2`

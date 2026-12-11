@@ -291,4 +291,59 @@ describe('App', () => {
       expect(screen.getByRole('heading', { name: 'pokemon-1' })).toBeInTheDocument()
     })
   })
+  describe('theme', () => {
+    it('starts with the light theme when nothing is stored', async () => {
+      mockPokeApi()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+
+      expect(screen.getByRole('switch', { name: 'Dark theme' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
+    })
+
+    it('switches to the dark theme on click and stores the choice', async () => {
+      mockPokeApi()
+      const user = userEvent.setup()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+
+      const toggle = screen.getByRole('switch', { name: 'Dark theme' })
+      await user.click(toggle)
+
+      expect(toggle).toHaveAttribute('aria-checked', 'true')
+      expect(localStorage.getItem('theme')).toBe('dark')
+
+      await user.click(toggle)
+
+      expect(toggle).toHaveAttribute('aria-checked', 'false')
+      expect(localStorage.getItem('theme')).toBe('light')
+    })
+
+    it('restores the stored dark theme on load', async () => {
+      localStorage.setItem('theme', 'dark')
+      mockPokeApi()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+
+      expect(screen.getByRole('switch', { name: 'Dark theme' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      )
+    })
+
+    it('falls back to the light theme for an unknown stored value', async () => {
+      localStorage.setItem('theme', 'purple')
+      mockPokeApi()
+      render(<App />)
+      await screen.findAllByTestId('pokemon-card')
+
+      expect(screen.getByRole('switch', { name: 'Dark theme' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      )
+      expect(localStorage.getItem('theme')).toBe('light')
+    })
+  })
 })

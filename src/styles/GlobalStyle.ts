@@ -1,4 +1,5 @@
 import { createGlobalStyle } from 'styled-components'
+import { themeTransition } from './theme.ts'
 
 export const GlobalStyle = createGlobalStyle`
   *,
@@ -7,10 +8,15 @@ export const GlobalStyle = createGlobalStyle`
     box-sizing: border-box;
   }
 
+  :root {
+    color-scheme: ${({ theme }) => theme.colorScheme};
+  }
+
   body {
     margin: 0;
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    background: #f4f5f7;
-    color: #1f2933;
+    background: ${({ theme }) => theme.pageBg};
+    color: ${({ theme }) => theme.text};
+    transition: ${themeTransition};
   }
 `

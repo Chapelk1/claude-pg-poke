@@ -1,13 +1,18 @@
 import { useState } from 'react'
-import styled from 'styled-components'
+import styled, { ThemeProvider } from 'styled-components'
 import { ErrorMessage } from './components/ErrorMessage.tsx'
 import { Loader } from './components/Loader.tsx'
 import { NotFoundMessage } from './components/NotFoundMessage.tsx'
 import { Pagination } from './components/Pagination.tsx'
 import { PokemonGrid } from './components/PokemonGrid.tsx'
 import { SearchForm } from './components/SearchForm.tsx'
+import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { usePokemonPage } from './hooks/usePokemonPage.ts'
 import { usePokemonSearch } from './hooks/usePokemonSearch.ts'
+import { useTheme } from './hooks/useTheme.ts'
+import { GlobalStyle } from './styles/GlobalStyle.ts'
+import { themes } from './styles/theme.ts'
+import { themeTransition } from './styles/theme.ts'
 
 export const PAGE_SIZE = 25
 
@@ -19,10 +24,13 @@ const Main = styled.main`
 
 const Title = styled.h1`
   margin: 0 0 24px;
+  color: ${({ theme }) => theme.titleText};
   text-align: center;
+  transition: ${themeTransition};
 `
 
 function App() {
+  const { theme, toggleTheme } = useTheme()
   const [page, setPage] = useState(1)
   const { status, data, error, retry } = usePokemonPage(page, PAGE_SIZE)
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
@@ -36,38 +44,42 @@ function App() {
   }
 
   return (
-    <Main>
-      <Title>Pokémon Catalog</Title>
-      <SearchForm onSearch={handleSearch} />
-      {query !== '' ? (
-        <>
-          {search.status === 'loading' && <Loader />}
-          {search.status === 'error' && (
-            <ErrorMessage message={search.error.message} onRetry={search.retry} />
-          )}
-          {search.status === 'success' &&
-            (search.data ? (
-              <PokemonGrid items={[search.data]} />
-            ) : (
-              <NotFoundMessage query={query} />
-            ))}
-        </>
-      ) : (
-        <>
-          {status === 'loading' && <Loader />}
-          {status === 'error' && <ErrorMessage message={error.message} onRetry={retry} />}
-          {status === 'success' && <PokemonGrid items={data.items} />}
-          {status !== 'error' && (
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              disabled={status === 'loading' || data === null}
-              onPageChange={setPage}
-            />
-          )}
-        </>
-      )}
-    </Main>
+    <ThemeProvider theme={themes[theme]}>
+      <GlobalStyle />
+      <Main>
+        <ThemeToggle isDark={theme === 'dark'} onToggle={toggleTheme} />
+        <Title>Pokémon Catalog</Title>
+        <SearchForm onSearch={handleSearch} />
+        {query !== '' ? (
+          <>
+            {search.status === 'loading' && <Loader />}
+            {search.status === 'error' && (
+              <ErrorMessage message={search.error.message} onRetry={search.retry} />
+            )}
+            {search.status === 'success' &&
+              (search.data ? (
+                <PokemonGrid items={[search.data]} />
+              ) : (
+                <NotFoundMessage query={query} />
+              ))}
+          </>
+        ) : (
+          <>
+            {status === 'loading' && <Loader />}
+            {status === 'error' && <ErrorMessage message={error.message} onRetry={retry} />}
+            {status === 'success' && <PokemonGrid items={data.items} />}
+            {status !== 'error' && (
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                disabled={status === 'loading' || data === null}
+                onPageChange={setPage}
+              />
+            )}
+          </>
+        )}
+      </Main>
+    </ThemeProvider>
   )
 }
 

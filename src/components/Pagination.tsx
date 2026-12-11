@@ -1,4 +1,5 @@
 import styled from 'styled-components'
+import { themeTransition } from '../styles/theme.ts'
 
 interface PaginationProps {
   page: number
@@ -17,14 +18,17 @@ const Nav = styled.nav`
 
 const Button = styled.button`
   padding: 8px 16px;
-  border: 1px solid #cbd2d9;
+  border: 1px solid ${({ theme }) => theme.buttonBorder};
   border-radius: 8px;
-  background: #fff;
+  background: ${({ theme }) => theme.buttonBg};
+  color: ${({ theme }) => theme.buttonText};
   font: inherit;
   cursor: pointer;
+  transition: ${themeTransition};
 
   &:hover:not(:disabled) {
-    background: #e4e7eb;
+    background: ${({ theme }) => theme.buttonHoverBg};
+    color: ${({ theme }) => theme.buttonHoverText};
   }
 
   &:disabled {
