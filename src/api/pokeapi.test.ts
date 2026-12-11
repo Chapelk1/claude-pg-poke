@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchPokemonPage } from './pokeapi.ts'
+import { fetchPokemonByName, fetchPokemonPage } from './pokeapi.ts'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -64,5 +64,71 @@ describe('fetchPokemonPage', () => {
     for (const signal of detailSignals.values()) {
       expect(signal.aborted).toBe(true)
     }
+  })
+})
+
+describe('fetchPokemonByName', () => {
+  it('returns the summary of the found Pokémon', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      jsonResponse({
+        id: 25,
+        name: 'pikachu',
+        sprites: {
+          front_default: 'https://img.test/front/25.png',
+          other: { 'official-artwork': { front_default: 'https://img.test/art/25.png' } },
+        },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchPokemonByName('pikachu')).resolves.toEqual({
+      id: 25,
+      name: 'pikachu',
+      image: 'https://img.test/art/25.png',
+    })
+    expect(String(fetchMock.mock.calls[0][0])).toBe('https://pokeapi.co/api/v2/pokemon/pikachu')
+  })
+
+  it('returns null when the Pokémon is not found', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({}, 404)),
+    )
+
+    await expect(fetchPokemonByName('missing')).resolves.toBeNull()
+  })
+
+  it('throws on other HTTP errors', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({}, 500)),
+    )
+
+    await expect(fetchPokemonByName('pikachu')).rejects.toThrow(
+      'Request failed with status 500',
+    )
+  })
+
+  it.each(['.', '..', 'a/b c', 'Pikachu', 'mr.mime'])(
+    'returns null without a request for an invalid name %j',
+    async (name) => {
+      // "." and ".." resolve to other endpoints that answer 200 with a different shape.
+      const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({ count: 0, results: [] }))
+      vi.stubGlobal('fetch', fetchMock)
+
+      await expect(fetchPokemonByName(name)).resolves.toBeNull()
+      expect(fetchMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it('accepts names with digits and hyphens', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse({}, 404))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await fetchPokemonByName('porygon-z2')
+
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'https://pokeapi.co/api/v2/pokemon/porygon-z2',
+    )
   })
 })
