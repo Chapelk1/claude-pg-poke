@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import styled, { ThemeProvider } from 'styled-components'
+import type { PokemonSummary } from './api/pokeapi.ts'
 import { ErrorMessage } from './components/ErrorMessage.tsx'
 import { Loader } from './components/Loader.tsx'
 import { NotFoundMessage } from './components/NotFoundMessage.tsx'
 import { Pagination } from './components/Pagination.tsx'
 import { PokemonGrid } from './components/PokemonGrid.tsx'
+import { PokemonModal } from './components/PokemonModal.tsx'
 import { SearchForm } from './components/SearchForm.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { usePokemonPage } from './hooks/usePokemonPage.ts'
@@ -36,6 +38,7 @@ function App() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
   const [query, setQuery] = useState('')
   const search = usePokemonSearch(query)
+  const [selected, setSelected] = useState<PokemonSummary | null>(null)
 
   function handleSearch(value: string) {
     const normalized = value.trim().toLowerCase()
@@ -58,7 +61,7 @@ function App() {
             )}
             {search.status === 'success' &&
               (search.data ? (
-                <PokemonGrid items={[search.data]} />
+                <PokemonGrid items={[search.data]} onSelect={setSelected} />
               ) : (
                 <NotFoundMessage query={query} />
               ))}
@@ -67,7 +70,7 @@ function App() {
           <>
             {status === 'loading' && <Loader />}
             {status === 'error' && <ErrorMessage message={error.message} onRetry={retry} />}
-            {status === 'success' && <PokemonGrid items={data.items} />}
+            {status === 'success' && <PokemonGrid items={data.items} onSelect={setSelected} />}
             {status !== 'error' && (
               <Pagination
                 page={page}
@@ -79,6 +82,7 @@ function App() {
           </>
         )}
       </Main>
+      {selected && <PokemonModal pokemon={selected} onClose={() => setSelected(null)} />}
     </ThemeProvider>
   )
 }

@@ -32,6 +32,9 @@ export interface AppTheme {
   toggleBorder: string
   toggleThumb: string
   toggleIcon: string
+  overlayBg: string
+  statTrack: string
+  statFill: string
 }
 
 export const themeTransition =
@@ -72,6 +75,9 @@ export const lightTheme: AppTheme = {
   toggleBorder: '#7b8794',
   toggleThumb: '#3e4c59',
   toggleIcon: '#fff',
+  overlayBg: 'rgba(0, 0, 0, 0.5)',
+  statTrack: '#e4e7eb',
+  statFill: '#e3350d',
 }
 
 export const darkTheme: AppTheme = {
@@ -106,6 +112,9 @@ export const darkTheme: AppTheme = {
   toggleBorder: ACCENT,
   toggleThumb: ACCENT,
   toggleIcon: '#fff',
+  overlayBg: 'rgba(0, 0, 0, 0.7)',
+  statTrack: '#3a3a3a',
+  statFill: ACCENT,
 }
 
 export const themes: Record<ThemeName, AppTheme> = {
